@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.js.map
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+*.tmp
+*.temp
+
+# Cache
+.cache/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data
+data/output/
+output/
+tmp/
+temp/
+
+# Score (round metadata)
+score.json
+
+# Coverage
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db

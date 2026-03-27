@@ -1,0 +1,63 @@
+{
+  "description": "HL7错误码到归因规则的映射表",
+  "version": "1.0.0",
+  "errorTypes": {
+    "DATA_ISSUE": {
+      "description": "数据问题 - 数据格式、值域、缺失等",
+      "errorCodes": {
+        "100": { "description": "数据错误", "suggestedSteps": ["检查数据来源系统的数据质量", "核对数据格式是否符合 HL7 规范"] },
+        "101": { "description": "必需字段缺失", "suggestedSteps": ["检查必填字段是否完整", "核对 HL7 消息字段与接口规范"] },
+        "102": { "description": "数据类型错误", "suggestedSteps": ["验证数据类型是否符合规范", "检查字段格式是否匹配"] },
+        "103": { "description": "数据值域错误", "suggestedSteps": ["检查数据值是否在允许范围内", "核对值域定义"] },
+        "104": { "description": "重复数据", "suggestedSteps": ["检查数据是否存在重复提交", "核实数据唯一性约束"] },
+        "105": { "description": "数据格式错误", "suggestedSteps": ["核对数据格式是否符合 HL7 规范", "检查分隔符和编码字符"] }
+      },
+      "defaultParty": { "name": "数据提供方", "type": "HIS", "priority": 2 }
+    },
+    "CONFIG_ISSUE": {
+      "description": "配置问题 - 系统配置、映射表、参数设置等",
+      "errorCodes": {
+        "200": { "description": "配置错误", "suggestedSteps": ["检查目标系统的配置参数", "核对双方的配置是否一致"] },
+        "201": { "description": "映射表缺失", "suggestedSteps": ["核对映射表是否正确配置", "确认映射表数据是否正确"] },
+        "202": { "description": "参数错误", "suggestedSteps": ["检查参数配置是否正确", "核对参数值是否符合要求"] },
+        "203": { "description": "初始化失败", "suggestedSteps": ["检查系统初始化配置", "查看系统日志获取更多信息"] }
+      },
+      "defaultParty": { "name": "系统配置方", "type": "中间件", "priority": 2 }
+    },
+    "NETWORK_ISSUE": {
+      "description": "网络问题 - 连接超时、传输中断、DNS解析等",
+      "errorCodes": {
+        "300": { "description": "网络错误", "suggestedSteps": ["检查网络连接状态", "查看防火墙和安全策略配置"] },
+        "301": { "description": "连接超时", "suggestedSteps": ["检查网络连通性（ping/telnet）", "确认连接超时设置"] },
+        "302": { "description": "连接拒绝", "suggestedSteps": ["检查目标服务是否正常运行", "查看防火墙和安全策略配置"] },
+        "303": { "description": "DNS解析失败", "suggestedSteps": ["确认DNS解析是否正常", "检查目标地址是否正确"] },
+        "304": { "description": "传输失败", "suggestedSteps": ["检查网络带宽和负载情况", "查看网络监控日志"] }
+      },
+      "defaultParty": { "name": "网络服务方", "type": "网络", "priority": 1 }
+    },
+    "CONTRACT_ISSUE": {
+      "description": "接口契约问题 - 协议版本、消息格式、字段不匹配等",
+      "errorCodes": {
+        "207": { "description": "版本不匹配", "suggestedSteps": ["核对双方接口版本号", "确认接口版本是否兼容"] },
+        "400": { "description": "消息格式错误", "suggestedSteps": ["对比HL7消息格式与契约文档", "确认格式是否符合规范"] },
+        "401": { "description": "段错误", "suggestedSteps": ["检查HL7段结构是否完整", "核对段分隔符"] },
+        "402": { "description": "字段错误", "suggestedSteps": ["对比HL7字段与契约文档", "确认字段定义是否一致"] },
+        "403": { "description": "组件错误", "suggestedSteps": ["检查组件结构是否正确", "核对组件分隔符"] }
+      },
+      "defaultParty": { "name": "接口契约方", "type": "中间件", "priority": 2 }
+    }
+  },
+  "keywordMappings": {
+    "DATA_ISSUE": ["数据", "缺失", "为空", "格式", "无效", "超出范围", "类型不匹配", "必填", "重复", "矛盾", "长度", "精度", "日期", "时间"],
+    "CONFIG_ISSUE": ["配置", "映射", "参数", "初始化", "加载", "未找到", "不存在", "未定义", "未配置", "设置", "对照", "字典"],
+    "NETWORK_ISSUE": ["网络", "超时", "连接", "传输", "DNS", "路由", "防火墙", "中断", "拒绝", "不可达", "socket", "TCP", "HTTP"],
+    "CONTRACT_ISSUE": ["版本", "协议", "段", "字段", "组件", "分隔符", "编码", "消息类型", "MSH", "MSA", "ERR", "不匹配", "无效"]
+  },
+  "locationMappings": {
+    "LIS": ["LIS", "检验", "实验室", "检验科"],
+    "HIS": ["HIS", "医院", "门诊", "住院", "医生", "护士"],
+    "EMR": ["EMR", "病历", "电子病历"],
+    "中间件": ["中间件", "Middleware", "接口", "转换", "适配"],
+    "网络": ["网络", "Network", "Socket", "TCP", "HTTP"]
+  }
+}

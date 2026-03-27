@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LIS错误语义归因 - 交互式错误地图</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #161b22, #238636);
+      padding: 20px 30px;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .header h1 {
+      font-size: 22px;
+      color: #f0f6fc;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1::before { content: '🗺️'; }
+    .input-section {
+      background: #161b22;
+      padding: 20px 30px;
+      border-bottom: 1px solid #30363d;
+    }
+    .input-section label {
+      display: block;
+      font-size: 14px;
+      color: #8b949e;
+      margin-bottom: 8px;
+    }
+    .textarea-wrapper {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    textarea {
+      flex: 1;
+      min-width: 300px;
+      height: 120px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      padding: 12px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #238636;
+      box-shadow: 0 0 0 3px rgba(35, 134, 54, 0.3);
+    }
+    textarea::placeholder { color: #6e7681; }
+    .btn-group { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #238636; color: #fff; }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-secondary { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
+    .btn-secondary:hover { background: #30363d; }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .filters {
+      background: #161b22;
+      padding: 16px 30px;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-group label {
+      font-size: 13px;
+      color: #8b949e;
+    }
+    select {
+      padding: 6px 12px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    select:focus {
+      outline: none;
+      border-color: #238636;
+    }
+    .stats-bar {
+      display: flex;
+      gap: 24px;
+      padding: 16px 30px;
+      background: #0d1117;
+      border-bottom: 1px solid #30363d;
+      flex-wrap: wrap;
+    }
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stat-label { font-size: 13px; color: #8b949e; }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: #238636;
+      color: #fff;
+    }
+    .stat-value.warning { background: #d29922; }
+    .stat-value.danger { background: #da3633; }
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 0;
+      min-height: calc(100vh - 280px);
+    }
+    .map-container {
+      background: #0d1117;
+      padding: 10px;
+    }
+    #errorMap { width: 100%; height: 100%; min-height: 500px; }
+    .detail-panel {
+      background: #161b22;
+      border-left: 1px solid #30363d;
+      padding: 20px;
+      overflow-y: auto;
+      max-height: calc(100vh - 280px);
+    }
+    .detail-panel h3 {
+      font-size: 16px;
+      color: #f0f6fc;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #30363d;
+    }
+    .detail-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6e7681;
+    }
+    .detail-empty::before { content: '👈'; font-size: 32px; display: block; margin-bottom: 12px; }
+    .detail-card {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .detail-card h4 {
+      font-size: 14px;
+      color: #f0f6fc;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #21262d;
+      font-size: 13px;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: #8b949e; }
+    .detail-value { color: #c9d1d9; font-weight: 500; text-align: right; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.data { background: #1f6feb; color: #fff; }
+    .badge.config { background: #d29922; color: #000; }
+    .badge.network { background: #a371f7; color: #fff; }
+    .badge.contract { background: #3fb950; color: #000; }
+    .badge.p1 { background: #da3633; color: #fff; }
+    .badge.p2 { background: #d29922; color: #000; }
+    .badge.p3 { background: #1f6feb; color: #fff; }
+    .badge.p4, .badge.p5 { background: #484f58; color: #fff; }
+    .suggestion-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0 0;
+    }
+    .suggestion-list li {
+      padding: 6px 0;
+      font-size: 12px;
+      color: #8b949e;
+      border-bottom: 1px solid #21262d;
+    }
+    .suggestion-list li:last-child { border-bottom: none; }
+    .suggestion-list li::before { content: '→ '; color: #238636; }
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 12px 30px;
+      background: #161b22;
+      border-top: 1px solid #30363d;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #8b949e;
+    }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(13, 17, 23, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #30363d;
+      border-top-color: #238636;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { margin-top: 16px; color: #8b949e; font-size: 14px; }
+    .hidden { display: none !important; }
+    @media (max-width: 900px) {
+      .main-content { grid-template-columns: 1fr; }
+      .detail-panel { border-left: none; border-top: 1px solid #30363d; max-height: 400px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" class="loading hidden">
+    <div class="loading-spinner"></div>
+    <p>正在分析 HL7 错误日志...</p>
+  </div>
+
+  <header class="header">
+    <h1>LIS 中间件错误语义归因地图</h1>
+    <span style="font-size:13px;color:#6e7681;">交互式错误分析可视化</span>
+  </header>
+
+  <section class="input-section">
+    <label for="hl7Input">粘贴 HL7 ACK/NAK 错误日志文本（支持批量，每条以 MSA 开头）</label>
+    <div class="textarea-wrapper">
+      <textarea id="hl7Input" placeholder="MSH|^~\&|...&#10;MSA|AE|MSG001|..."></textarea>
+      <div class="btn-group">
+        <button id="analyzeBtn" class="btn-primary">分析</button>
+        <button id="loadSampleBtn" class="btn-secondary">加载示例数据</button>
+        <button id="clearBtn" class="btn-secondary">清空</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="filters">
+    <div class="filter-group">
+      <label>错误类型:</label>
+      <select id="filterType">
+        <option value="">全部</option>
+        <option value="DATA_ISSUE">数据问题</option>
+        <option value="CONFIG_ISSUE">配置问题</option>
+        <option value="NETWORK_ISSUE">网络问题</option>
+        <option value="CONTRACT_ISSUE">接口契约问题</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>责任方:</label>
+      <select id="filterParty">
+        <option value="">全部</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>紧急度:</label>
+      <select id="filterUrgency">
+        <option value="">全部</option>
+        <option value="1">P1-紧急</option>
+        <option value="2">P2-高</option>
+        <option value="3">P3-中</option>
+        <option value="4">P4-低</option>
+        <option value="5">P5-计划</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="stats-bar">
+    <div class="stat-item">
+      <span class="stat-label">错误总数:</span>
+      <span id="statTotal" class="stat-value">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">高优先级:</span>
+      <span id="statHigh" class="stat-value danger">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">数据问题:</span>
+      <span id="statData" class="stat-value" style="background:#1f6feb">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">配置问题:</span>
+      <span id="statConfig" class="stat-value" style="background:#d29922">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">网络问题:</span>
+      <span id="statNetwork" class="stat-value" style="background:#a371f7">0</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">契约问题:</span>
+      <span id="statContract" class="stat-value" style="background:#3fb950">0</span>
+    </div>
+  </section>
+
+  <main class="main-content">
+    <div class="map-container">
+      <div id="errorMap"></div>
+    </div>
+    <aside class="detail-panel">
+      <h3>错误详情</h3>
+      <div id="detailContent" class="detail-empty">
+        点击左侧节点查看详细信息
+      </div>
+    </aside>
+  </main>
+
+  <footer class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#1f6feb"></div>数据问题</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#d29922"></div>配置问题</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a371f7"></div>网络问题</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div>契约问题</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#da3633"></div>节点大小=紧急程度</div>
+  </footer>
+
+<script>
+const SAMPLE_HL7 = `MSH|^~\\&|LIS|HOSPITAL|HIS|HOSPITAL|20260328143000||ACK^R01|MSG001|P|2.5
+MSA|AE|MSG001|207|Patient ID (PID) segment missing or invalid
+ERR|207|PID^3^1|||E|||Patient ID missing
+
+MSH|^~\\&|HIS|HOSPITAL|LIS|HOSPITAL|20260328143100||ACK^R01|MSG002|P|2.5
+MSA|AE|MSG002|102|Required field missing in OBR segment
+ERR|102|OBR^4^1|||E|||Required field OBR-4 missing
+
+MSH|^~\\&|EMR|HOSPITAL|LIS|HOSPITAL|20260328143200||ACK^R01|MSG003|P|2.5
+MSA|AE|MSG003|500|Unsupported HL7 version
+ERR|500|MSH^12^1|||E|||Version 2.3 not supported, use 2.5
+
+MSH|^~\\&|LIS|HOSPITAL|HIS|HOSPITAL|20260328143300||ACK^R01|MSG004|P|2.5
+MSA|AE|MSG004|601|Connection timeout
+ERR|601||||E|||LIS server connection timeout
+
+MSH|^~\\&|NURSING|HOSPITAL|LIS|HOSPITAL|20260328143400||ACK^R01|MSG005|P|2.5
+MSA|AE|MSG005|100|Duplicate message control ID
+ERR|100|MSH^10^1|||W|||Duplicate MSG005 detected`;
+
+const ERROR_TYPE_COLORS = {
+  DATA_ISSUE: '#1f6feb',
+  CONFIG_ISSUE: '#d29922',
+  NETWORK_ISSUE: '#a371f7',
+  CONTRACT_ISSUE: '#3fb950'
+};
+
+const ERROR_TYPE_NAMES = {
+  DATA_ISSUE: '数据问题',
+  CONFIG_ISSUE: '配置问题',
+  NETWORK_ISSUE: '网络问题',
+  CONTRACT_ISSUE: '接口契约问题'
+};
+
+const URGENCY_NAMES = { 1: 'P1-紧急', 2: 'P2-高', 3: 'P3-中', 4: 'P4-低', 5: 'P5-计划' };
+
+let chart = null;
+let allAttributions = [];
+let currentFilter = { type: '', party: '', urgency: '' };
+
+function showLoading() { document.getElementById('loading').classList.remove('hidden'); }
+function hideLoading() { document.getElementById('loading').classList.add('hidden'); }
+
+async function analyze() {
+  const text = document.getElementById('hl7Input').value.trim();
+  if (!text) { alert('请输入 HL7 日志文本'); return; }
+
+  showLoading();
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hl7Text: text })
+    });
+    const data = await res.json();
+    hideLoading();
+
+    if (!data.success) { alert('分析失败: ' + data.message); return; }
+
+    allAttributions = data.attributions;
+    updateFilters();
+    updateStats(data.summary);
+    renderChart(filterAttributions());
+    document.getElementById('detailContent').innerHTML = '<div class="detail-empty">点击左侧节点查看详细信息</div>';
+  } catch (err) {
+    hideLoading();
+    alert('请求失败: ' + err.message);
+  }
+}
+
+function filterAttributions() {
+  return allAttributions.filter(a => {
+    if (currentFilter.type && a.errorType !== currentFilter.type) return false;
+    if (currentFilter.party && a.responsibility.name !== currentFilter.party) return false;
+    if (currentFilter.urgency && a.urgency !== parseInt(currentFilter.urgency)) return false;
+    return true;
+  });
+}
+
+function updateFilters() {
+  const parties = [...new Set(allAttributions.map(a => a.responsibility.name))];
+  const partySelect = document.getElementById('filterParty');
+  partySelect.innerHTML = '<option value="">全部</option>' +
+    parties.map(p => `<option value="${p}">${p}</option>`).join('');
+}
+
+function updateStats(summary) {
+  document.getElementById('statTotal').textContent = summary.totalErrors;
+  document.getElementById('statHigh').textContent = summary.highPriorityCount;
+  document.getElementById('statData').textContent = summary.byErrorType?.DATA_ISSUE || 0;
+  document.getElementById('statConfig').textContent = summary.byErrorType?.CONFIG_ISSUE || 0;
+  document.getElementById('statNetwork').textContent = summary.byErrorType?.NETWORK_ISSUE || 0;
+  document.getElementById('statContract').textContent = summary.byErrorType?.CONTRACT_ISSUE || 0;
+}
+
+function renderChart(data) {
+  if (!chart) {
+    chart = echarts.init(document.getElementById('errorMap'));
+    chart.on('click', params => {
+      if (params.dataType === 'node') showDetail(params.data);
+    });
+  }
+
+  const nodes = data.map((a, i) => ({
+    id: i,
+    name: a.ack?.msa?.messageControlId || `ERR-${i + 1}`,
+    value: [Math.random() * 100, Math.random() * 100],
+    errorType: a.errorType,
+    urgency: a.urgency,
+    responsibility: a.responsibility,
+    reason: a.reason,
+    suggestedSteps: a.suggestedSteps,
+    ack: a.ack,
+    symbolSize: 20 + (6 - a.urgency) * 8
+  }));
+
+  const categories = Object.keys(ERROR_TYPE_COLORS).map(type => ({
+    name: ERROR_TYPE_NAMES[type],
+    itemStyle: { color: ERROR_TYPE_COLORS[type] }
+  }));
+
+  const links = [];
+  for (let i = 1; i < nodes.length; i++) {
+    if (nodes[i].errorType === nodes[i - 1].errorType) {
+      links.push({ source: i - 1, target: i, lineStyle: { color: '#30363d', width: 1 } });
+    }
+  }
+
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'item',
+      formatter: p => p.dataType === 'node'
+        ? `<b>${p.data.name}</b><br/>类型: ${ERROR_TYPE_NAMES[p.data.errorType]}<br/>责任方: ${p.data.responsibility?.name}<br/>紧急度: ${URGENCY_NAMES[p.data.urgency]}`
+        : ''
+    },
+    legend: {
+      data: Object.values(ERROR_TYPE_NAMES),
+      textStyle: { color: '#8b949e' },
+      top: 10
+    },
+    series: [{
+      type: 'graph',
+      layout: 'force',
+      animation: true,
+      symbolSize: 20,
+      roam: true,
+      draggable: true,
+      label: {
+        show: true,
+        position: 'bottom',
+        formatter: p => p.data.name,
+        fontSize: 10,
+        color: '#8b949e'
+      },
+      edgeSymbol: ['circle', 'arrow'],
+      edgeSymbolSize: [4, 8],
+      lineStyle: { width: 1, curveness: 0.2, color: '#30363d' },
+      categories: categories,
+      data: nodes.map(n => ({
+        ...n,
+        itemStyle: { color: ERROR_TYPE_COLORS[n.errorType] }
+      })),
+      links: links,
+      force: {
+        repulsion: 150,
+        edgeLength: [50, 150],
+        layoutAnimation: true
+      }
+    }]
+  };
+
+  chart.setOption(option, true);
+  window.addEventListener('resize', () => chart && chart.resize());
+}
+
+function showDetail(data) {
+  if (!data) return;
+  const typeName = ERROR_TYPE_NAMES[data.errorType] || data.errorType;
+  const urgencyName = URGENCY_NAMES[data.urgency] || `P${data.urgency}`;
+  const severity = data.ack?.errors?.[0]?.severity || 'E';
+
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-card">
+      <h4>${data.name}</h4>
+      <div class="detail-row">
+        <span class="detail-label">错误类型</span>
+        <span class="badge ${data.errorType.toLowerCase().replace('_', '')}">${typeName}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">责任方</span>
+        <span class="detail-value">${data.responsibility?.name || '未知'}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">紧急度</span>
+        <span class="badge p${data.urgency}">${urgencyName}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">严重度</span>
+        <span class="detail-value">${severity}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">置信度</span>
+        <span class="detail-value">${((data.responsibility?.confidence || 0) * 100).toFixed(0)}%</span>
+      </div>
+    </div>
+    <div class="detail-card">
+      <h4>问题描述</h4>
+      <p style="font-size:13px;color:#c9d1d9;line-height:1.6">${data.reason || '无'}</p>
+    </div>
+    <div class="detail-card">
+      <h4>建议排查步骤</h4>
+      <ul class="suggestion-list">
+        ${(data.suggestedSteps || []).map(s => `<li>${s}</li>`).join('')}
+      </ul>
+    </div>
+    <div class="detail-card">
+      <h4>原始报文</h4>
+      <pre style="font-size:11px;color:#6e7681;overflow-x:auto;white-space:pre-wrap;word-break:break-all">${data.ack?.raw || '无'}</pre>
+    </div>
+  `;
+}
+
+function applyFilters() {
+  currentFilter = {
+    type: document.getElementById('filterType').value,
+    party: document.getElementById('filterParty').value,
+    urgency: document.getElementById('filterUrgency').value
+  };
+  if (allAttributions.length > 0) {
+    renderChart(filterAttributions());
+  }
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', analyze);
+document.getElementById('loadSampleBtn').addEventListener('click', () => {
+  document.getElementById('hl7Input').value = SAMPLE_HL7;
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('hl7Input').value = '';
+  allAttributions = [];
+  if (chart) chart.clear();
+  document.getElementById('detailContent').innerHTML = '<div class="detail-empty">点击左侧节点查看详细信息</div>';
+  document.querySelectorAll('.stat-value').forEach(el => el.textContent = '0');
+  document.getElementById('filterParty').innerHTML = '<option value="">全部</option>';
+});
+document.getElementById('filterType').addEventListener('change', applyFilters);
+document.getElementById('filterParty').addEventListener('change', applyFilters);
+document.getElementById('filterUrgency').addEventListener('change', applyFilters);
+
+// 支持 Ctrl+Enter 分析
+document.getElementById('hl7Input').addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') analyze();
+});
+
+// 初始化图表实例
+chart = echarts.init(document.getElementById('errorMap'));
+const emptyOption = {
+  backgroundColor: 'transparent',
+  graphic: {
+    type: 'text',
+    left: 'center',
+    top: 'middle',
+    style: {
+      text: '粘贴 HL7 日志后点击"分析"按钮\n或点击"加载示例数据"体验',
+      font: '14px sans-serif',
+      fill: '#484f58'
+    }
+  }
+};
+chart.setOption(emptyOption);
+window.addEventListener('resize', () => chart && chart.resize());
+</script>
+</body>
+</html>

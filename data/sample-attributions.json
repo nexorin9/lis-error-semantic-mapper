@@ -1,0 +1,223 @@
+{
+  "description": "预期归因结果 - 用于验证错误分类和责任归因的准确性",
+  "version": "1.0.0",
+  "attributions": [
+    {
+      "messageControlId": "MSG001",
+      "ackCode": "AE",
+      "errorType": "DATA_ISSUE",
+      "errorCode": "207",
+      "errorDescription": "Patient ID (PID) segment missing or invalid",
+      "responsibility": {
+        "name": "HIS系统",
+        "type": "HIS",
+        "confidence": 0.85,
+        "priority": 1
+      },
+      "reason": "PID段缺失或无效是患者主数据问题，应由HIS系统负责数据质量和完整性",
+      "suggestedSteps": [
+        "检查HIS系统中该患者的信息是否完整",
+        "确认HIS发送的消息是否包含PID段",
+        "核对患者ID格式是否符合HL7规范"
+      ],
+      "urgency": 1
+    },
+    {
+      "messageControlId": "MSG002",
+      "ackCode": "AE",
+      "errorType": "DATA_ISSUE",
+      "errorCode": "102",
+      "errorDescription": "Required field missing",
+      "responsibility": {
+        "name": "HIS系统",
+        "type": "HIS",
+        "confidence": 0.80,
+        "priority": 1
+      },
+      "reason": "OBR段缺少必填字段是数据完整性问题，HIS应确保发送完整的消息结构",
+      "suggestedSteps": [
+        "检查HIS发送的OBR段是否包含所有必填字段",
+        "核对OBR段第4字段（Universal Service Identifier）",
+        "查看HIS系统的HL7消息配置"
+      ],
+      "urgency": 1
+    },
+    {
+      "messageControlId": "MSG003",
+      "ackCode": "AE",
+      "errorType": "CONTRACT_ISSUE",
+      "errorCode": "500",
+      "errorDescription": "Unsupported HL7 version",
+      "responsibility": {
+        "name": "EMR系统",
+        "type": "EMR",
+        "confidence": 0.90,
+        "priority": 1
+      },
+      "reason": "发送系统使用了不支持的HL7版本2.3，接口契约规定必须使用2.5版本",
+      "suggestedSteps": [
+        "联系EMR系统厂商升级HL7接口支持2.5版本",
+        "检查EMR系统的HL7版本配置",
+        "考虑在中间件增加版本转换层"
+      ],
+      "urgency": 2
+    },
+    {
+      "messageControlId": "MSG004",
+      "ackCode": "AE",
+      "errorType": "NETWORK_ISSUE",
+      "errorCode": "601",
+      "errorDescription": "Connection timeout",
+      "responsibility": {
+        "name": "网络/基础设施",
+        "type": "网络",
+        "confidence": 0.75,
+        "priority": 2
+      },
+      "reason": "LIS服务端连接超时，可能是网络问题或LIS服务不可用",
+      "suggestedSteps": [
+        "检查网络连通性（ping/telnet LIS端口）",
+        "确认LIS服务端进程是否正常运行",
+        "检查防火墙和负载均衡配置"
+      ],
+      "urgency": 2
+    },
+    {
+      "messageControlId": "MSG005",
+      "ackCode": "AE",
+      "errorType": "DATA_ISSUE",
+      "errorCode": "100",
+      "errorDescription": "Duplicate message control ID",
+      "responsibility": {
+        "name": "护理系统",
+        "type": "未知",
+        "confidence": 0.70,
+        "priority": 3
+      },
+      "reason": "重复的MessageControlId表明发送系统未正确生成唯一消息ID，可能是配置问题",
+      "suggestedSteps": [
+        "检查护理系统的消息ID生成策略",
+        "确认是否有多实例部署导致ID冲突",
+        "查看消息重试机制是否过于频繁"
+      ],
+      "urgency": 3
+    },
+    {
+      "messageControlId": "MSG006",
+      "ackCode": "AE",
+      "errorType": "CONFIG_ISSUE",
+      "errorCode": "301",
+      "errorDescription": "Invalid code",
+      "responsibility": {
+        "name": "LIS中间件/科室系统",
+        "type": "中间件",
+        "confidence": 0.80,
+        "priority": 2
+      },
+      "reason": "检验项目代码在对照表中不存在，可能是科室系统使用了未注册的新代码或对照表未更新",
+      "suggestedSteps": [
+        "检查检验项目代码CB123是否在对照表中",
+        "如为新项目，需在LIS对照表维护界面添加",
+        "联系检验科室确认项目代码"
+      ],
+      "urgency": 2
+    },
+    {
+      "messageControlId": "MSG007",
+      "ackCode": "AE",
+      "errorType": "NETWORK_ISSUE",
+      "errorCode": "602",
+      "errorDescription": "Network unreachable",
+      "responsibility": {
+        "name": "网络/外联系统",
+        "type": "网络",
+        "confidence": 0.85,
+        "priority": 1
+      },
+      "reason": "网络不可达，跨院区通信失败，需要检查网络路由和防火墙策略",
+      "suggestedSteps": [
+        "检查医院A到医院B的网络连通性",
+        "确认跨院区防火墙策略是否允许该端口",
+        "检查DNS解析是否正确"
+      ],
+      "urgency": 1
+    },
+    {
+      "messageControlId": "MSG008",
+      "ackCode": "AE",
+      "errorType": "DATA_ISSUE",
+      "errorCode": "103",
+      "errorDescription": "Field type mismatch",
+      "responsibility": {
+        "name": "病理科系统",
+        "type": "未知",
+        "confidence": 0.75,
+        "priority": 2
+      },
+      "reason": "OBX段数据类型与HL7规范不符，发送系统构造的消息格式不正确",
+      "suggestedSteps": [
+        "检查病理系统的HL7消息构造逻辑",
+        "确认OBX-3字段类型应为CWE（coded with exceptions）",
+        "核对HL7规范中OBX段各字段的数据类型要求"
+      ],
+      "urgency": 2
+    },
+    {
+      "messageControlId": "MSG009",
+      "ackCode": "AE",
+      "errorType": "DATA_ISSUE",
+      "errorCode": "208",
+      "errorDescription": "Invalid character in name field",
+      "responsibility": {
+        "name": "HIS系统",
+        "type": "HIS",
+        "confidence": 0.80,
+        "priority": 2
+      },
+      "reason": "患者姓名包含非法字符，是数据质量问题，应由HIS负责数据校验",
+      "suggestedSteps": [
+        "检查HIS系统的患者信息录入校验规则",
+        "清理或标准化患者姓名中的特殊字符",
+        "在消息发送前增加数据清洗步骤"
+      ],
+      "urgency": 3
+    },
+    {
+      "messageControlId": "MSG010",
+      "ackCode": "AE",
+      "errorType": "DATA_ISSUE",
+      "errorCode": "104",
+      "errorDescription": "Timestamp format invalid",
+      "responsibility": {
+        "name": "ICU监护系统",
+        "type": "未知",
+        "confidence": 0.75,
+        "priority": 3
+      },
+      "reason": "时间戳格式不符合HL7标准日期时间格式要求，是数据格式问题",
+      "suggestedSteps": [
+        "检查ICU系统的日期时间格式化逻辑",
+        "确认是否正确使用YYYYMMDDHHMMSS格式",
+        "核对MSH-7字段的HL7日期时间格式规范"
+      ],
+      "urgency": 3
+    }
+  ],
+  "summary": {
+    "totalErrors": 10,
+    "byErrorType": {
+      "DATA_ISSUE": 6,
+      "CONFIG_ISSUE": 1,
+      "NETWORK_ISSUE": 2,
+      "CONTRACT_ISSUE": 1
+    },
+    "byResponsibility": {
+      "HIS": 3,
+      "EMR": 1,
+      "中间件": 1,
+      "网络": 2,
+      "未知": 3
+    },
+    "highPriorityCount": 5
+  }
+}
